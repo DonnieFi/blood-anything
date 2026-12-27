@@ -31,13 +31,19 @@ test("Rust guards, branches, locals and signed division survive native replay", 
   assert.deepEqual(approved(dir).expected.slice(0, 5), [-3, -1, 0, 3, 7]);
 });
 
-test("Rust narrowing casts and mutable locals stay manual", async (t) => {
-  for (const body of ["x as i32", "let mut v = 0; v += 1; v"]) {
-    const { src } = project(
-      t,
-      "pub fn f(x:i64)->i32{" + body + "}",
-      "mutable.rs",
-    );
-    assert.equal((await inspectFile(src, "f")).decision, "manual");
-  }
+test("Rust narrowing casts stay manual while mutable locals draft automatically", async (t) => {
+  const { src: narrow } = project(
+    t,
+    "pub fn f(x:i64)->i32{x as i32}",
+    "narrow.rs",
+  );
+  assert.equal((await inspectFile(narrow, "f")).decision, "manual");
+  const { src: mutable } = project(
+    t,
+    "pub fn f(x:i64)->i32{let mut v = 0; v += 1; v}",
+    "mutable.rs",
+  );
+  const plan = await inspectFile(mutable, "f");
+  assert.equal(plan.decision, "automatic");
+  assert.match(plan.code, /v\d+_\d+ = \(v\d+_\d+ \+ 1\)/);
 });

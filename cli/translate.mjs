@@ -79,14 +79,40 @@ function comparison(node, left, op, right, lang) {
   return bool("(" + left.text + " " + op + " " + right.text + ")");
 }
 
+function mutatedNames(node) {
+  const names = new Set();
+  for (const stmt of node.descendantsOfType([
+    "assignment",
+    "assignment_expression",
+    "assignment_statement",
+    "augmented_assignment",
+    "augmented_assignment_expression",
+    "compound_assignment_expr",
+    "update_expression",
+    "inc_statement",
+    "dec_statement",
+  ])) {
+    const lhs = field(stmt, "left") ?? field(stmt, "argument") ?? kids(stmt)[0];
+    if (lhs?.type === "identifier") names.add(lhs.text);
+    else if (lhs?.type === "expression_list" && kids(lhs).length === 1) {
+      const onlyId = kids(lhs)[0];
+      if (onlyId.type === "identifier") names.add(onlyId.text);
+    }
+  }
+  return names;
+}
+
 class Emitter {
-  constructor(parsed) {
+  constructor(parsed, options = {}) {
     this.parsed = parsed;
     this.lang = parsed.language;
+    this.options = options;
     this.dependencies = new Map();
     this.active = new Set();
     this.symbols = new Map();
     this.bindingIndex = 0;
+    this.loopDepth = 0;
+    this.cForDepth = 0;
   }
 
   helper(name, args) {
@@ -237,28 +263,40 @@ class Emitter {
       reject(node, "invalid method arguments");
     }
     if (!target || env.has(target)) reject(node, "dynamic call");
+    if (this.options.resolveExternal) {
+      const ext = this.options.resolveExternal(target, types);
+      if (ext) return val(ext.call + "(" + values.join(", ") + ")", ext.type);
+    }
     const definition =
       fn?.type === "identifier" &&
-      ["python", "rust", "go", "typescript"].includes(this.lang)
+      ["python", "rust", "go", "typescript", "javascript", "ruby"].includes(
+        this.lang,
+      )
         ? select(this.parsed, target, true)
         : null;
     if (definition) {
       if (this.active.has(target)) reject(node, "recursive helper");
       const shape = signature(definition);
-      if (!shape && this.lang !== "python")
+      if (!shape && !["python", "javascript", "ruby"].includes(this.lang))
         reject(node, "local helper needs a scalar signature");
       if (shape && shape.types.join(",") !== kinds)
         reject(node, "local helper argument types differ");
-      const result = shape?.result ?? typeName(definition.result);
       const key = [target, ...types].join(":");
       if (!this.symbols.has(key)) {
         const symbol = "helper_" + this.symbols.size;
         this.symbols.set(key, symbol);
-        this.dependencies.set(
-          key,
-          this.function(definition, { types, result }, symbol),
+        const declaredResult =
+          shape?.result ??
+          (definition.result ? typeName(definition.result) : null);
+        const emitted = this.function(
+          definition,
+          { types, result: declaredResult },
+          symbol,
         );
+        this.symbols.set(key + ":type", emitted.type);
+        this.dependencies.set(key, emitted.code);
       }
+      const result = this.symbols.get(key + ":type");
       return val(this.symbols.get(key) + "(" + values.join(", ") + ")", result);
     }
     if (
@@ -464,7 +502,318 @@ class Emitter {
     return [node];
   }
 
-  block(node, env, result, depth, implicit = false) {
+  assign(stmt, env, indent, mode) {
+    let target, op, rhs;
+    if (mode === "update") {
+      target = field(stmt, "argument") ?? kids(stmt)[0];
+      const text = stmt.text.trim();
+      op = text.endsWith("++") || text.startsWith("++") ? "+=" : "-=";
+      if (stmt.type === "dec_statement") op = "-=";
+      else if (stmt.type === "inc_statement") op = "+=";
+      rhs = null;
+    } else {
+      target = required(stmt, "left");
+      if (target.type === "expression_list") target = only(target);
+      op = field(stmt, "operator")?.text ?? "=";
+      rhs = required(stmt, "right");
+    }
+    if (target.type !== "identifier")
+      reject(stmt, "expected one local variable");
+    const existing = env.get(target.text);
+    if (!existing) reject(stmt, "unknown local variable " + target.text);
+    if (mode === "update") {
+      if (existing.type !== "i64") reject(stmt, "update requires an integer");
+      return (
+        indent + existing.text + " = (" + existing.text + " " + op[0] + " 1)"
+      );
+    }
+    const value = this.expression(rhs, env);
+    if (value.type !== existing.type)
+      reject(stmt, "type mismatch assigning " + target.text);
+    if (op === "=") return indent + existing.text + " = " + value.text;
+    if (existing.type === "str" && op === "+=")
+      return (
+        indent +
+        existing.text +
+        " = std.text.join([" +
+        existing.text +
+        ".clone(), " +
+        value.text +
+        '], "")'
+      );
+    if (existing.type === "i64" && ["+=", "-=", "*="].includes(op))
+      return (
+        indent +
+        existing.text +
+        " = (" +
+        existing.text +
+        " " +
+        op[0] +
+        " " +
+        value.text +
+        ")"
+      );
+    reject(stmt, "unsupported assignment operator " + op);
+  }
+
+  forLoop(stmt, env, result, depth, indent) {
+    // Python: for i in range(stop) / range(start, stop)
+    if (this.lang === "python") {
+      const target = required(stmt, "left");
+      const iterable = required(stmt, "right");
+      const body = required(stmt, "body");
+      if (target.type !== "identifier")
+        reject(stmt, "expected one loop variable");
+      if (
+        iterable.type !== "call" ||
+        field(iterable, "function")?.text !== "range"
+      )
+        reject(stmt, "only range() loops are supported");
+      const args = kids(required(iterable, "arguments"));
+      if (args.length < 1 || args.length > 2)
+        reject(stmt, "range() needs 1 or 2 integer arguments");
+      const start =
+        args.length === 2 ? this.expression(args[0], env) : int("0");
+      const stop = this.expression(args.at(-1), env);
+      if (start.type !== "i64" || stop.type !== "i64")
+        reject(stmt, "range() requires integer bounds");
+      const iter = "i" + depth + "_" + this.bindingIndex++;
+      const inner = new Map(env);
+      inner.set(target.text, val(iter, "i64"));
+      this.loopDepth++;
+      try {
+        const { lines } = this.block(
+          body,
+          inner,
+          result,
+          depth + 1,
+          false,
+          false,
+        );
+        return [
+          indent +
+            "for " +
+            iter +
+            " in " +
+            start.text +
+            ".." +
+            stop.text +
+            " {",
+          ...lines,
+          indent + "}",
+        ];
+      } finally {
+        this.loopDepth--;
+      }
+    }
+    // Rust: for i in start..stop / start..=stop
+    if (this.lang === "rust") {
+      const target = required(stmt, "pattern");
+      const range = required(stmt, "value");
+      const body = required(stmt, "body");
+      if (target.type !== "identifier" || range.type !== "range_expression")
+        reject(stmt, "only integer range loops are supported");
+      const [lhs, rhs] = kids(range);
+      if (!lhs || !rhs) reject(stmt, "range needs start and end bounds");
+      const inclusive = range.text.includes("..=");
+      const start = this.expression(lhs, env);
+      const stop = this.expression(rhs, env);
+      if (start.type !== "i64" || stop.type !== "i64")
+        reject(stmt, "range requires integer bounds");
+      const iter = "i" + depth + "_" + this.bindingIndex++;
+      const inner = new Map(env);
+      inner.set(target.text, val(iter, "i64"));
+      this.loopDepth++;
+      try {
+        const { lines } = this.block(
+          body,
+          inner,
+          result,
+          depth + 1,
+          false,
+          false,
+        );
+        return [
+          indent +
+            "for " +
+            iter +
+            " in " +
+            start.text +
+            (inclusive ? "..=" : "..") +
+            stop.text +
+            " {",
+          ...lines,
+          indent + "}",
+        ];
+      } finally {
+        this.loopDepth--;
+      }
+    }
+    // Go: for cond { } or for init; cond; update { }
+    if (this.lang === "go") {
+      const body = required(stmt, "body");
+      const named = kids(stmt).filter((n) => n !== body);
+      const clause = named.find((n) => n.type === "for_clause");
+      if (!clause && named.length === 1) {
+        const cond = this.condition(named[0], env);
+        this.loopDepth++;
+        try {
+          const { lines } = this.block(
+            body,
+            cond.scope,
+            result,
+            depth + 1,
+            false,
+            false,
+          );
+          return [indent + "while " + cond.text + " {", ...lines, indent + "}"];
+        } finally {
+          this.loopDepth--;
+        }
+      }
+      if (!clause) reject(stmt, "unsupported Go loop form");
+      const init = field(clause, "initializer");
+      const condNode = field(clause, "condition");
+      const update = field(clause, "update");
+      if (!init || !condNode || !update)
+        reject(stmt, "expected init, condition and update");
+      const inner = new Map(env);
+      const prefix = this.bindLocal(init, inner, result, depth, indent);
+      const cond = this.condition(condNode, inner);
+      const step = this.updateLine(update, inner, indent + "    ");
+      this.loopDepth++;
+      this.cForDepth++;
+      try {
+        const { lines } = this.block(
+          body,
+          cond.scope,
+          result,
+          depth + 1,
+          false,
+          false,
+        );
+        return [
+          ...prefix,
+          indent + "while " + cond.text + " {",
+          ...lines,
+          step,
+          indent + "}",
+        ];
+      } finally {
+        this.cForDepth--;
+        this.loopDepth--;
+      }
+    }
+    // JS/TS: for (let i = start; cond; update) { }
+    if (js(this.lang)) {
+      const init = field(stmt, "initializer");
+      const condNode = field(stmt, "condition");
+      const update = field(stmt, "increment");
+      const body = required(stmt, "body");
+      if (!init || !condNode || !update)
+        reject(stmt, "expected init, condition and update");
+      const inner = new Map(env);
+      const initStmt = init.type === "expression_statement" ? only(init) : init;
+      const prefix = this.bindLocal(initStmt, inner, result, depth, indent);
+      const condExpr =
+        condNode.type === "expression_statement" ? only(condNode) : condNode;
+      const cond = this.condition(condExpr, inner);
+      const step = this.updateLine(update, inner, indent + "    ");
+      this.loopDepth++;
+      this.cForDepth++;
+      try {
+        const { lines } = this.block(
+          body,
+          cond.scope,
+          result,
+          depth + 1,
+          false,
+          false,
+        );
+        return [
+          ...prefix,
+          indent + "while " + cond.text + " {",
+          ...lines,
+          step,
+          indent + "}",
+        ];
+      } finally {
+        this.cForDepth--;
+        this.loopDepth--;
+      }
+    }
+    reject(stmt, "unsupported loop");
+  }
+
+  updateLine(node, env, indent) {
+    if (
+      ["update_expression", "inc_statement", "dec_statement"].includes(
+        node.type,
+      )
+    )
+      return this.assign(node, env, indent, "update");
+    if (
+      [
+        "assignment_expression",
+        "assignment_statement",
+        "augmented_assignment_expression",
+      ].includes(node.type)
+    )
+      return this.assign(node, env, indent, "assign");
+    reject(node, "unsupported loop update");
+  }
+
+  bindLocal(stmt, env, result, depth, indent) {
+    let name, rhs;
+    if (stmt.type === "let_declaration") {
+      name = required(stmt, "pattern");
+      rhs = required(stmt, "value");
+      const fallback = field(stmt, "alternative");
+      if (fallback) {
+        if (this.lang !== "rust" || field(stmt, "type"))
+          reject(stmt, "expected unannotated Rust let else");
+        const checked = this.expression(rhs, env);
+        const { label, scope } = bindVariant(
+          name,
+          checked,
+          env,
+          () => "item_" + this.bindingIndex++,
+        );
+        const { lines } = this.block(
+          fallback,
+          new Map(env),
+          result,
+          depth + 1,
+          false,
+          true,
+        );
+        for (const [k, v] of scope) env.set(k, v);
+        return [
+          indent + "let " + label + " = " + checked.text + " else {",
+          ...lines,
+          indent + "}",
+        ];
+      }
+    } else if (stmt.type === "lexical_declaration") {
+      const binding = only(stmt);
+      name = required(binding, "name");
+      rhs = required(binding, "value");
+    } else {
+      name = required(stmt, "left");
+      if (name.type === "expression_list") name = only(name);
+      rhs = required(stmt, "right");
+    }
+    if (name.type !== "identifier") reject(stmt, "expected one local variable");
+    if (stmt.type === "assignment" && env.has(name.text)) {
+      return [this.assign(stmt, env, indent, "assign")];
+    }
+    const value = this.expression(rhs, env);
+    const local = "v" + depth + "_" + this.bindingIndex++;
+    env.set(name.text, val(local, value.type));
+    return [indent + "let " + local + ": " + value.type + " = " + value.text];
+  }
+
+  block(node, env, result, depth, implicit = false, mustReturn = true) {
     const rows = this.statementList(node);
     if (!rows.length) reject(node, "empty function or branch");
     const output = [];
@@ -487,48 +836,77 @@ class Emitter {
           "let_declaration",
         ].includes(stmt.type)
       ) {
-        let name, rhs;
-        if (stmt.type === "let_declaration") {
-          if (kids(stmt).some((n) => n.type === "mutable_specifier"))
-            reject(stmt, "mutable local");
-          name = required(stmt, "pattern");
-          rhs = required(stmt, "value");
-          const fallback = field(stmt, "alternative");
-          if (fallback) {
-            if (this.lang !== "rust" || field(stmt, "type"))
-              reject(stmt, "expected unannotated Rust let else");
-            const checked = this.expression(rhs, env);
-            const { label, scope } = bindVariant(
-              name,
-              checked,
-              env,
-              () => "item_" + this.bindingIndex++,
-            );
-            output.push(
-              indent + "let " + label + " = " + checked.text + " else {",
-              ...this.block(fallback, new Map(env), result, depth + 1, false),
-              indent + "}",
-            );
-            env = scope;
-            continue;
-          }
-        } else if (stmt.type === "lexical_declaration") {
-          const binding = only(stmt);
-          name = required(binding, "name");
-          rhs = required(binding, "value");
-        } else {
-          name = required(stmt, "left");
-          if (name.type === "expression_list") name = only(name);
-          rhs = required(stmt, "right");
+        output.push(...this.bindLocal(stmt, env, result, depth, indent));
+        continue;
+      }
+      if (
+        [
+          "assignment_expression",
+          "assignment_statement",
+          "augmented_assignment",
+          "augmented_assignment_expression",
+          "compound_assignment_expr",
+        ].includes(stmt.type)
+      ) {
+        output.push(this.assign(stmt, env, indent, "assign"));
+        continue;
+      }
+      if (
+        ["update_expression", "inc_statement", "dec_statement"].includes(
+          stmt.type,
+        )
+      ) {
+        output.push(this.assign(stmt, env, indent, "update"));
+        continue;
+      }
+      if (
+        ["break_statement", "break_expression", "break"].includes(stmt.type)
+      ) {
+        if (!this.loopDepth) reject(stmt, "break outside loop");
+        output.push(indent + "break");
+        return { lines: output, returned: false };
+      }
+      if (
+        [
+          "continue_statement",
+          "continue_expression",
+          "continue",
+          "next",
+        ].includes(stmt.type)
+      ) {
+        if (!this.loopDepth) reject(stmt, "continue outside loop");
+        if (this.cForDepth)
+          reject(stmt, "continue inside C-style for loop is unsupported");
+        output.push(indent + "continue");
+        return { lines: output, returned: false };
+      }
+      if (
+        ["while_statement", "while_expression", "while"].includes(stmt.type)
+      ) {
+        const cond = this.condition(required(stmt, "condition"), env);
+        const body = required(stmt, "body");
+        this.loopDepth++;
+        try {
+          const { lines } = this.block(
+            body,
+            cond.scope,
+            result,
+            depth + 1,
+            false,
+            false,
+          );
+          output.push(
+            indent + "while " + cond.text + " {",
+            ...lines,
+            indent + "}",
+          );
+        } finally {
+          this.loopDepth--;
         }
-        if (name.type !== "identifier")
-          reject(stmt, "expected one local variable");
-        const value = this.expression(rhs, env);
-        const local = "v" + depth + "_" + i;
-        output.push(
-          indent + "let " + local + ": " + value.type + " = " + value.text,
-        );
-        env.set(name.text, val(local, value.type));
+        continue;
+      }
+      if (["for_statement", "for_expression"].includes(stmt.type)) {
+        output.push(...this.forLoop(stmt, env, result, depth, indent));
         continue;
       }
       if (
@@ -552,25 +930,31 @@ class Emitter {
           stmt.type === "if_modifier" ? "body" : "consequence",
         );
         const no = field(stmt, "alternative");
-        output.push(
-          indent + "if " + condition.text + " {",
-          ...this.block(
-            yes,
-            condition.scope,
+        const yesRes = this.block(
+          yes,
+          condition.scope,
+          result,
+          depth + 1,
+          implicit && last,
+          no ? mustReturn && last : false,
+        );
+        output.push(indent + "if " + condition.text + " {", ...yesRes.lines);
+        if (no) {
+          const noRes = this.block(
+            no,
+            new Map(env),
             result,
             depth + 1,
             implicit && last,
-          ),
-        );
-        if (no) {
-          if (!last)
-            reject(stmt, "unreachable statements after returning branches");
-          output.push(
-            indent + "} else {",
-            ...this.block(no, new Map(env), result, depth + 1, implicit),
-            indent + "}",
+            mustReturn && last,
           );
-          return output;
+          output.push(indent + "} else {", ...noRes.lines, indent + "}");
+          if (yesRes.returned && noRes.returned) {
+            if (!last)
+              reject(stmt, "unreachable statements after returning branches");
+            return { lines: output, returned: true };
+          }
+          continue;
         }
         output.push(indent + "}");
         continue;
@@ -582,23 +966,47 @@ class Emitter {
       ].includes(stmt.type);
       if (!returning && !(last && implicit)) reject(stmt);
       if (!last) reject(stmt, "unreachable statement after return");
-      const value = this.expression(returning ? only(stmt) : stmt, env, result);
-      if (value.type !== result)
-        reject(stmt, "return type " + value.type + " differs from " + result);
+      const value = this.expression(
+        returning ? only(stmt) : stmt,
+        env,
+        this.returnType ?? undefined,
+      );
+      if (this.returnType === null) this.returnType = value.type;
+      else if (value.type !== this.returnType)
+        reject(
+          stmt,
+          "return type " + value.type + " differs from " + this.returnType,
+        );
       output.push(indent + "return " + value.text);
-      return output;
+      return { lines: output, returned: true };
     }
-    reject(rows.at(-1), "every path must return a value");
+    if (mustReturn) reject(rows.at(-1), "every path must return a value");
+    return { lines: output, returned: false };
   }
 
   function(fn, contract, name) {
     if (fn.params.length !== contract.types.length)
       reject(fn.node, "wrong arity");
+    const mutated = mutatedNames(fn.body);
+    const prelude = [];
     const env = new Map(
-      fn.params.map((param, i) => [
-        param.name,
-        val("a" + i, contract.types[i]),
-      ]),
+      fn.params.map((param, i) => {
+        const type = contract.types[i];
+        if (mutated.has(param.name)) {
+          const local = "p" + i;
+          prelude.push(
+            "    let " +
+              local +
+              ": " +
+              type +
+              " = a" +
+              i +
+              (type === "str" ? ".clone()" : ""),
+          );
+          return [param.name, val(local, type)];
+        }
+        return [param.name, val("a" + i, type)];
+      }),
     );
     this.active.add(fn.name);
     const implicit =
@@ -607,8 +1015,24 @@ class Emitter {
     const previous = this.returnType;
     this.returnType = contract.result;
     try {
-      const code = this.block(fn.body, env, contract.result, 1, implicit);
-      return header(contract, name) + " {\n" + code.join("\n") + "\n}";
+      const { lines } = this.block(
+        fn.body,
+        env,
+        contract.result,
+        1,
+        implicit,
+        true,
+      );
+      const resolved = this.returnType;
+      if (!resolved) reject(fn.node, "cannot infer return type");
+      return {
+        code:
+          header({ types: contract.types, result: resolved }, name) +
+          " {\n" +
+          [...prelude, ...lines].join("\n") +
+          "\n}",
+        type: resolved,
+      };
     } finally {
       this.returnType = previous;
       this.active.delete(fn.name);
@@ -616,8 +1040,8 @@ class Emitter {
   }
 }
 
-export function translate(parsed, fn, contract) {
-  const emitter = new Emitter(parsed);
-  const code = emitter.function(fn, contract, "port");
+export function translate(parsed, fn, contract, options = {}) {
+  const emitter = new Emitter(parsed, options);
+  const { code } = emitter.function(fn, contract, "port");
   return [...emitter.dependencies.values(), code].join("\n\n") + "\n";
 }
