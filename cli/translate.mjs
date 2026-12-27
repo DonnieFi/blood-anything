@@ -1042,6 +1042,9 @@ class Emitter {
 
 export function translate(parsed, fn, contract, options = {}) {
   const emitter = new Emitter(parsed, options);
-  const { code } = emitter.function(fn, contract, "port");
-  return [...emitter.dependencies.values(), code].join("\n\n") + "\n";
+  const symbol = options.symbolName ?? "port";
+  const emitted = emitter.function(fn, contract, symbol);
+  const code =
+    [...emitter.dependencies.values(), emitted.code].join("\n\n") + "\n";
+  return options.details ? { code, type: emitted.type } : code;
 }

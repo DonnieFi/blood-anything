@@ -1,5 +1,6 @@
 import { inspectApp, inspectionFlags } from "./inspect.mjs";
 import { exportApp } from "./export.mjs";
+import { convertApp } from "./convert.mjs";
 import { verifier } from "../verifier.mjs";
 import { randomUUID } from "node:crypto";
 import { lstatSync, mkdirSync, realpathSync } from "node:fs";
@@ -158,6 +159,17 @@ export async function app([operation, path, output], flags = {}) {
       recheck(path, "app", () => compareOriginal(loadApp(path))),
     );
   }
+  if (operation === "convert") {
+    ensure(
+      output && !flags.package && !flags.binary && flags.port === undefined,
+      "use app convert ENTRY NEW_DIR [--name NAME] [--cases MANIFEST]",
+    );
+    return convertApp(path, output, { name: flags.name, cases: flags.cases });
+  }
+  ensure(
+    flags.name === undefined && flags.cases === undefined,
+    "--name and --cases require app convert",
+  );
   if (operation === "record" || operation === "export") {
     ensure(
       output && !flags.package && !flags.binary && flags.port === undefined,
@@ -169,7 +181,7 @@ export async function app([operation, path, output], flags = {}) {
   }
   ensure(
     !output && ["replay", "gate"].includes(operation),
-    "use app record, inspect, drift, replay, gate or export",
+    "use app convert, record, inspect, drift, replay, gate or export",
   );
   return checkApp(path, flags, operation === "gate");
 }
@@ -177,9 +189,17 @@ export async function app([operation, path, output], flags = {}) {
 export const appCommands = {
   app: [
     "OP SOURCE_OR_DIR [NEW_DIR]",
-    "Record, inspect, check drift, replay, gate or export a CLI or HTTP app.",
+    "Convert, record, inspect, check drift, replay, gate or export a CLI or HTTP app.",
     {
       ...inspectionFlags,
+      name: {
+        type: "string",
+        description: "Application namespace for app convert (default app)",
+      },
+      cases: {
+        type: "string",
+        description: "CLI manifest to verify the converted binary against",
+      },
       package: {
         type: "string",
         description:

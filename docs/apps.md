@@ -1,4 +1,14 @@
-# Compare whole programs
+# Convert and compare whole programs
+
+## Convert a multi-file JS/TS CLI app
+
+Convert an entry script and its reachable local modules directly into a Blood workspace and compiled native binary, with no hand-written `.blood` or batch manifest. Pass `--cases` to verify exact stdout, stderr and exit codes against the original immediately.
+
+```sh
+blood-anything app convert examples/shop/entry.mjs .ports/shop-blood --name checkout --cases examples/shop/commands.json
+```
+
+Unsupported entry statements, unresolved imports or recursive cross-file calls stop with a diagnostic. The generated workspace passes directly into `app gate --package` below.
 
 ## CLI
 

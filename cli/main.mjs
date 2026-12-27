@@ -140,6 +140,24 @@ function quote(arg) {
 
 export function render(report) {
   if (report.mode === "contract") return renderContract(report);
+  if (report.mode === "app-convert")
+    return [
+      "app convert: " +
+        report.status +
+        (report.total !== undefined
+          ? "  " + report.matched + "/" + report.total + " matched"
+          : ""),
+      ...(report.binary ? ["binary: " + report.binary] : []),
+      ...(report.modules
+        ? [
+            "modules: " +
+              report.modules
+                .map((m) => `${m.source}:${m.export} (${m.package})`)
+                .join(", "),
+          ]
+        : []),
+      ...(report.first_mismatch ? [JSON.stringify(report.first_mismatch)] : []),
+    ].join("\n");
   if (report.mode === "app-inspect") return renderInspection(report);
   if (report.mode === "app-drift")
     return [

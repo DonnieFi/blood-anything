@@ -120,7 +120,7 @@ export async function parseText(
           (issue ? " at line " + line(issue) : ""),
       );
     }
-    return inspect({ root, language, bytes, text });
+    return await inspect({ root, language, bytes, text });
   } finally {
     tree?.delete();
     parser.delete();

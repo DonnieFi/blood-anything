@@ -66,7 +66,7 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | `library DIR DEST` | Export Blood source after replay in an independent consumer | `--name VALUE` |
 | `export DIR DEST` | Create a host-native runner with a standalone Node binding | — |
 | `compose BATCH_DIR MAIN_BLOOD NEW_DIR` | Build independent Blood libraries and a reviewed application entry point | `--name VALUE` |
-| `app OP SOURCE_OR_DIR [NEW_DIR]` | Record, inspect, check drift, replay, gate or export a CLI or HTTP app. | `--method VALUE`, `--status VALUE`, `--exit VALUE`, `--offset VALUE`, `--limit VALUE`, `--package VALUE`, `--port VALUE`, `--binary VALUE` |
+| `app OP SOURCE_OR_DIR [NEW_DIR]` | Convert, record, inspect, check drift, replay, gate or export a CLI or HTTP app. | `--method VALUE`, `--status VALUE`, `--exit VALUE`, `--offset VALUE`, `--limit VALUE`, `--name VALUE`, `--cases VALUE`, `--package VALUE`, `--port VALUE`, `--binary VALUE` |
 | `route DIR` | Inspect the selected JavaScript route and gate | — |
 | `shadow DIR` | Compare through a JS wrapper and return the original | `--keep` |
 | `enable DIR` | Use this exact approved binary in wrapped JS calls | — |

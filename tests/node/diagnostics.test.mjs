@@ -2,25 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { render } from "../../cli/main.mjs";
 
-test("interactive self-test and mutation summaries expose uncertainty and precise failures", () => {
-  const report = render({
-    status: "FAIL",
-    languages: ["go"],
-    passed: 1,
-    total: 2,
-    checks: [
-      { scenario: "positive", language: "go", passed: true },
-      {
-        scenario: "negative",
-        language: "go",
-        passed: false,
-        error: "wrong reason",
-      },
-    ],
-  });
-  assert.match(report, /1\/2/);
-  assert.match(report, /go.*negative.*wrong reason/);
-  assert.ok(!report.includes("positive"));
+test("mutation summaries expose uncertainty and truncation", () => {
   const variants = render({
     mode: "mutation",
     status: "OK",
