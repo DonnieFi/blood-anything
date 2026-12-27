@@ -11,7 +11,7 @@ blood-anything plan .
 
 To install a specific GitHub revision, choose a tag from the [release page](https://github.com/vincentkoc/blood-anything/releases) and use `npm install -g github:vincentkoc/blood-anything#TAG` with Git installed.
 
-`plan` reads source files without importing them. To try it without your own code, [prepare a demo](#run-without-a-checkout). For native comparisons, [set up the compiler](#install-a-compiler-for-the-node-cli) or [use Homebrew](#install-with-homebrew).
+`plan` reads source files without importing them. For native comparisons, [set up the compiler](#install-a-compiler-for-the-node-cli) or [use Homebrew](#install-with-homebrew).
 
 ## Install from a GitHub release
 
@@ -96,39 +96,6 @@ brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node
 brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-source.tar.gz "$(dirname "$(command -v node)")"
 ```
 
-## Run without a checkout
-
-For a one-off trial with Node 24+, prepare the shipping example in a new directory. This does not install a permanent command or run the original code.
-
-```sh
-npx --yes --package=@vincentkoc/blood-anything blood-anything demo study --prepare-only
-```
-
-Read `study/README.md`.
-
-With the CLI installed, prepare the TypeScript and JavaScript project without compiling or executing the example:
-
-```sh
-blood-anything demo shop-study --example shop --prepare-only
-```
-
-Read `shop-study/README.md`. With Blood and Clang installed, build and check both libraries and the standalone command in a fresh directory:
-
-```sh
-blood-anything demo checkout --example shop
-./checkout/release/app '🙂🙂🙂🙂'
-```
-
-The last command prints `0`. The TypeScript original counts eight UTF-16 code units, not four Unicode code points. [See how the two libraries become a CLI](projects.md).
-
-| Command | What you can inspect |
-| --- | --- |
-| `demo shipping --language typescript` | `broken/gate.json` catches the inclusive threshold. `work/port.blood` passes 103 calls, one native test and two predicates. `fees/` contains the source library. `client/` runs independently. |
-| `demo inventory --example inventory` | `source/reserve.rs` and three ports under `work/`. The reservation, availability flag and failure reason must agree on all 108 inputs. Requires `rustc`. |
-| `demo shop --example shop` | Two Blood libraries and `release/app`. The command checks eight CLI cases, including the four-emoji account. The exported program needs neither Node nor Python. |
-
-Shipping defaults to JavaScript. Choose `--language javascript`, `typescript`, `go`, `rust`, `ruby` or `python` with the corresponding source runtime. For `shop` and `inventory` the sources are fixed. All examples support `--prepare-only`, `--with-skill` and `--json`. The skill option makes a project-local copy. Generated workspaces contain inputs and paths, so keep them private. The demo never changes caller routing.
-
 ## Add a skill to one project
 
 Browse the [blood-anything listing](https://www.skills.sh/vincentkoc/blood-anything/blood-anything). From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npm or Homebrew.
@@ -139,22 +106,13 @@ Install from this repository when the directory preview shows older instructions
 npx skills add vincentkoc/blood-anything --skill blood-anything
 ```
 
-To copy the bundled skill offline with an installed CLI, use the following commands.
-
-```sh
-blood-anything setup --dry-run
-blood-anything setup
-```
-
-This copies [the repository skill](../skills/blood-anything/SKILL.md) into `.agents/skills/blood-anything`. Add `--agent claude` for `.claude/skills`. It refuses an occupied target or a link in the skill path. Inspect and reconcile local edits before upgrading. This works offline with the installed CLI.
-
 For a pinned local skills CLI installation with telemetry disabled, use a checkout.
 
 ```sh
 DISABLE_TELEMETRY=1 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
 
-Prefer `setup` to work offline. The skills CLI example opts out of [installation telemetry](https://www.skills.sh/docs/cli). Keep the skill here with its references. See the [distribution checklist](skill-evaluation.md#distribution) for validation and directory discovery.
+The skills CLI example opts out of [installation telemetry](https://www.skills.sh/docs/cli). Keep the skill here with its references. See the [distribution checklist](skill-evaluation.md#distribution) for validation and directory discovery.
 
 ## Python SDK
 

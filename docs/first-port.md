@@ -1,6 +1,6 @@
 # Find and fix a shipping error
 
-The default `blood-anything demo first-port` runs this check against JavaScript. Here you’ll do it by hand against the [Python original](../examples/pricing.py), so you can see which check catches the bug. You’ll change only the candidate in `.ports/repair`.
+Here you’ll verify the shipping boundary against the [Python original](../examples/pricing.py), so you can see which check catches the bug. You’ll change only the candidate in `.ports/repair`.
 
 Start at the repository root after [getting the examples](install.md#use-the-repository-examples) and [setting up the compiler](install.md#install-a-compiler-for-the-node-cli). You also need Python 3.11+ for the original, not the Python SDK. Run trusted code only. Keep `.ports/` private. Start with a new workspace and use the same shell throughout.
 

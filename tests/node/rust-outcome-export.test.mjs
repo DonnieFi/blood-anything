@@ -7,7 +7,6 @@ import { project } from "./fixture.mjs";
 import { convert } from "../../cli/convert.mjs";
 import { bundle, call } from "../../cli/deliver.mjs";
 import { library } from "../../cli/library.mjs";
-import { canary } from "../../cli/canary.mjs";
 import { confidence } from "../../cli/confidence.mjs";
 import { save } from "../../cli/system.mjs";
 
@@ -47,7 +46,6 @@ for (const [type, first, last, answers, variants] of [
       assert.equal(receipt.status, "PASS");
       assert.deepEqual(call(dir, rows), answers);
       assert.deepEqual(confidence(dir).coverage.variants, variants);
-      assert.equal(canary([dir]).rejected, receipt.total);
       const lib = library(dir, join(base, "lib"), "returns");
       assert.equal(lib.schema, 2);
       assert.equal(lib.consumer_matches, receipt.total);

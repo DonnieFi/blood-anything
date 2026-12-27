@@ -38,4 +38,4 @@ const command = [
   convertFlags,
   (args, flags) => convert(args, flags),
 ];
-export const convertCommands = { convert: command, go: command };
+export const convertCommands = { convert: command };

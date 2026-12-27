@@ -8,7 +8,7 @@
 
 | I want to… | Start here |
 | --- | --- |
-| Inspect a demo without installing a compiler | [Prepare the files](install.md#run-without-a-checkout) with Node 24+ |
+| Inspect examples without installing a compiler | Run `blood-anything plan examples` with Node 24+ |
 | Install the CLI or fix a missing tool | [Install](install.md) with npm or Homebrew, then [check the toolchain](install.md#check-your-setup) |
 | Find a function the converter understands | [Plan a conversion](conversion.md) and [check the language requirements](first-port.md#source-languages) |
 | Compare with a standard library | [Check a Blood implementation of Python’s `html.escape`](gate.md#freeze-properties) against 406 calls |
@@ -28,6 +28,6 @@ A **recording** stores the original answers for known calls. `diff` checks those
 
 ## Reference
 
-Use the [command reference](commands.md) or `blood-anything help --json`. For offline reading, run `blood-anything guide`. Exit `0` means success, `1` indicates a mismatch, a native trap during the gate comparison, or a blocked portfolio, and `2` indicates an invalid command, failed tool or unusable recording. The `mcp` command reserves standard output for its protocol.
+Use the [command reference](commands.md) or `blood-anything help --json`. Exit `0` means success, `1` indicates a mismatch, a native trap during the gate comparison, or a blocked portfolio, and `2` indicates an invalid command, failed tool or unusable recording. The `mcp` command reserves standard output for its protocol.
 
 See the [migration checklist](parity.md), [verifier regression map](verifier.md#regression-map-for-the-16-lessons) and [contributor guide](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md) for coverage, remaining work and test commands.

@@ -29,7 +29,7 @@ blood-anything plan .
 
 `plan` читает исходники, не выполняя код и не изменяя файлы. Для анализа не нужны компилятор, модель или учётная запись. Обратите внимание на `automatic` (можно создать черновик), `needs_types` (нужна сигнатура или примеры) и `manual` (реализацию нужно написать вручную).
 
-[Локальная установка](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Настройка агента](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
+[Локальная установка](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Настройка агента](../agents.md) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## Из JavaScript в Blood
 
@@ -52,7 +52,7 @@ pub fn port(a0: i64, a1: bool) -> i64 {
 Установите [Blood 0.0.19 и Clang 16+](../install.md#install-a-compiler-for-the-node-cli) и запустите установленный пример в новом каталоге.
 
 ```sh
-blood-anything demo shipping
+blood-anything convert examples/pricing.mjs shipping .ports/fees --cases examples/cases.json
 node shipping/check.mjs
 ```
 

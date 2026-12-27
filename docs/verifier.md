@@ -4,20 +4,16 @@ The most useful takeaway from [Mojo Anything's review of Rust Anything](https://
 
 ## Run the checks
 
-The Node package includes a native calibration drill. Use `blood-anything selftest` for a JavaScript control or `blood-anything selftest --all` to require all supported source drivers. The drill tests the classifier as well as the outcome. For example, a port with a wrong cutoff must compile and match the original three recordings, then fail on the actual boundary. A missing compiler cannot satisfy that check.
-
 Start from the [JavaScript port](first-port.md#convert-the-javascript-version).
 
 ```sh
 blood-anything verifier --json
-blood-anything canary .ports/shipping
 blood-anything mutate .ports/shipping --limit 8 --json
 blood-anything challenge .ports/shipping examples/cases.json --json
 blood-anything report .ports/shipping --markdown shipping.md --junit shipping.xml
 ```
 
 - `verifier` fingerprints the CLI modules, standalone client and outcome decoder, source drivers, harness, installed grammar bytes, Node version, OS and architecture. A different verifier requires a fresh gate. The compiler and original runtime versions also appear in local evidence.
-- `canary` replays the exact approved inputs, then alters every expected answer in memory without changing its scalar type. All original answers must match and all altered answers must disagree.
 - `mutate` changes one supported comparison, boolean operator or boolean constant at a time in a temporary copy. Each variant faces the exact approved input sequence. Only mismatching answers count as detection. Invalid builds and execution errors are inconclusive. A survivor may have the same semantics. `--strict` exits 1 for survivors, inconclusive trials or no detections. The variant limit bounds the run, and the report says when the list was truncated.
 - `challenge` accepts another file of argument arrays. It checks the baseline again, then compares the original and the approved binary, including frozen properties. A passing challenge leaves the earlier approval intact. A failed or interrupted challenge prevents reuse. The first new counterexample joins the regression history without replacing `cases.json` or the recorded answers.
 - `shrink DIR` runs after a mismatch, before editing. It tries smaller integers in range, false booleans and shorter strings. It rechecks a candidate in isolation. `--budget` bounds the search. It never rewrites a gate or its cases.
@@ -89,6 +85,6 @@ These numbers follow the [Mojo review](https://github.com/msaelices/mojo-anythin
 | 13 | Insert a wrong answer outside the measured subset. Withhold the timing result even if the timed rows all agree. | `bench-sizes.test.mjs` |
 | 14 | Change a single successful Rust quantity while preserving its tag and passing predicates. Require an independent grade failure. | `grade-inventory.test.mjs` |
 | 15 | Check the delivered client, then invalidate one required file. Report the actual sample and keep live approval separate. | `portable-client.test.mjs` and `report.test.mjs` |
-| 16 | Before adding a runtime, exercise the existing adapters end to end. Confirm their native successes and precise refusals. | `demo.test.mjs` and the installed command `blood-anything selftest --all` |
+| 16 | Before adding a runtime, exercise the existing adapters end to end. Confirm their native successes and precise refusals. | `npm test` and `scripts/smoke_node.mjs` |
 
 The comparisons run trusted programs. No finite drill can establish that arbitrary submitted code is pure or that all inputs outside the tested contract will behave correctly.

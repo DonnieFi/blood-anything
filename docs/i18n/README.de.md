@@ -29,7 +29,7 @@ blood-anything plan .
 
 `plan` liest den Quellcode, ohne ihn auszuführen oder Dateien zu ändern. Die Analyse braucht weder Compiler noch Modell oder Konto. Achte auf `automatic` (ein Entwurf ist verfügbar), `needs_types` (Signatur oder Beispiele ergänzen) und `manual` (die Portierung selbst schreiben).
 
-[Lokale Installation](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Einrichtung für Agenten](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
+[Lokale Installation](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Einrichtung für Agenten](../agents.md) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## Von JavaScript zu Blood
 
@@ -52,7 +52,7 @@ pub fn port(a0: i64, a1: bool) -> i64 {
 Führe die installierte Demo mit [Blood 0.0.19 und Clang 16+](../install.md#install-a-compiler-for-the-node-cli) in einem neuen Verzeichnis aus.
 
 ```sh
-blood-anything demo shipping
+blood-anything convert examples/pricing.mjs shipping .ports/fees --cases examples/cases.json
 node shipping/check.mjs
 ```
 

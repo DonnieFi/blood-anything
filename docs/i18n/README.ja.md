@@ -29,7 +29,7 @@ blood-anything plan .
 
 `plan` はソースを読むだけで、コードの実行やファイルの変更はしません。計画にはコンパイラ、モデル、アカウントは不要です。`automatic`（ドラフトを生成可能）、`needs_types`（シグネチャや例が必要）、`manual`（手動で実装）を確認してください。
 
-[プロジェクト内にインストール](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [エージェントの設定](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
+[プロジェクト内にインストール](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [エージェントの設定](../agents.md) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## JavaScript から Blood へ
 
@@ -52,7 +52,7 @@ pub fn port(a0: i64, a1: bool) -> i64 {
 [Blood 0.0.19 と Clang 16+](../install.md#install-a-compiler-for-the-node-cli) を用意し、新しいディレクトリでインストール済みのデモを実行します。
 
 ```sh
-blood-anything demo shipping
+blood-anything convert examples/pricing.mjs shipping .ports/fees --cases examples/cases.json
 node shipping/check.mjs
 ```
 

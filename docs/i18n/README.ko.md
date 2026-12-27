@@ -29,7 +29,7 @@ blood-anything plan .
 
 `plan`은 소스를 읽을 뿐, 코드를 실행하거나 파일을 바꾸지 않습니다. 계획 단계에는 컴파일러, 모델, 계정이 필요하지 않습니다. `automatic`(초안 생성 가능), `needs_types`(시그니처나 예제 필요), `manual`(직접 구현)을 확인하세요.
 
-[프로젝트에 설치하기](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [에이전트 설정](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
+[프로젝트에 설치하기](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [에이전트 설정](../agents.md) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## JavaScript에서 Blood로
 
@@ -52,7 +52,7 @@ pub fn port(a0: i64, a1: bool) -> i64 {
 [Blood 0.0.19와 Clang 16+](../install.md#install-a-compiler-for-the-node-cli)를 준비한 뒤 새 디렉터리에서 설치된 데모를 실행하세요.
 
 ```sh
-blood-anything demo shipping
+blood-anything convert examples/pricing.mjs shipping .ports/fees --cases examples/cases.json
 node shipping/check.mjs
 ```
 

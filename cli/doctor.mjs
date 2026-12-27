@@ -2,7 +2,6 @@ import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { observe } from "./observe.mjs";
-import { pricing } from "./demo-files.mjs";
 import { compilePort, replay } from "./native.mjs";
 import { compilerEnv } from "./toolchain/environment.mjs";
 import {
@@ -11,6 +10,27 @@ import {
   version as pinnedVersion,
 } from "./toolchain/release.mjs";
 import { run, version, scratch, ensure, root } from "./system.mjs";
+
+const extensions = {
+  javascript: "mjs",
+  typescript: "mts",
+  python: "py",
+  ruby: "rb",
+  go: "go",
+  rust: "rs",
+};
+const supportedLanguages = Object.keys(extensions);
+function pricing(language) {
+  ensure(
+    supportedLanguages.includes(language),
+    "choose a language: " + supportedLanguages.join(", "),
+  );
+  return {
+    language,
+    source: "pricing." + extensions[language],
+    name: language === "go" ? "Shipping" : "shipping",
+  };
+}
 
 const tools = {
   blood: [

@@ -6,7 +6,6 @@ import {
 import { z } from "zod";
 import { version } from "../system.mjs";
 import { summary, views } from "./summary.mjs";
-import { guide, topics } from "./guide.mjs";
 import { inspect } from "./inspect.mjs";
 
 const annotations = {
@@ -66,12 +65,6 @@ function server(scope) {
       id: z.string().regex(/^[0-9a-f]{24}$/),
     },
     ({ root, workspaces }, { id }) => inspect([root, id], { workspaces }),
-  );
-  tool(
-    "blood_guide",
-    "Read a section of the installed Blood conversion skill. The default topic is workflow.",
-    { topic: z.enum(topics).optional() },
-    (_, { topic }) => guide([topic]),
   );
   return instance;
 }

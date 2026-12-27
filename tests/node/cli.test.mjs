@@ -26,16 +26,18 @@ test("help exposes the same command catalog without loading a project or startin
   const catalog = JSON.parse(response.stdout);
   assert.equal(catalog.version, version);
   const entries = Object.fromEntries(catalog.commands.map((c) => [c.name, c]));
-  assert.equal(entries.demo.options["prepare-only"].type, "boolean");
   assert.equal(entries.convert.options.cases.type, "string");
+  assert.equal(entries.convert.options.types.type, "string");
   assert.equal(entries.mcp.json, false);
   assert.equal(entries.convert.json, true);
+  assert.equal(entries.demo, undefined);
+  assert.equal(entries.go, undefined);
   for (const args of [
-    ["demo", "--help", "--json"],
-    ["help", "--json", "demo"],
+    ["convert", "--help", "--json"],
+    ["help", "--json", "convert"],
   ]) {
     const info = JSON.parse(invoke(args).stdout);
-    assert.deepEqual(info.commands, [entries.demo]);
+    assert.deepEqual(info.commands, [entries.convert]);
   }
   const invalid = invoke(["help", "constructor", "--json"]);
   assert.equal(invalid.status, 2);

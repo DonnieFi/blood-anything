@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   copyFileSync,
-  renameSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -115,17 +115,6 @@ try {
   ]);
   assert.equal(doctor.checks.python3.ok, false);
   assert.equal(doctor.status, "OK");
-  assert.equal(run(["setup", "--dry-run"]).status, "PREVIEW");
-  assert.equal(run(["setup"]).status, "INSTALLED");
-  const installed = join(cwd, ".agents/skills/blood-anything");
-  for (const topic of run(["guide"]).topics) {
-    const path =
-      topic === "workflow" ? "SKILL.md" : "references/" + topic + ".md";
-    assert.equal(
-      run(["guide", topic]).markdown,
-      readFileSync(join(installed, path), "utf8"),
-    );
-  }
   for (const file of [
     "pricing.mjs",
     "exercise.mjs",
@@ -170,7 +159,6 @@ try {
   const drift = run(["drift", "fast", "--source", "revision.mjs"], 1);
   assert.equal(drift.status, "FAIL");
   assert.deepEqual(drift.first_mismatch.args, [5000, false]);
-  assert.equal(run(["canary", "fast"]).rejected, 103);
   assert.equal(run(["challenge", "fast", "cases.json"]).status, "PASS");
   assert.equal(
     run(["report", "fast", "--junit", "results.xml", "--markdown", "result.md"])
@@ -303,30 +291,9 @@ try {
     batch(JSON.parse(readFileSync(join(cwd, "cases.json")))),
     [795, 0, 0],
   );
-  const walkthrough = run(["demo", "first project", "--with-skill"]);
-  assert.equal(walkthrough.status, "PASS");
-  assert.equal(walkthrough.consumer_matches, 103);
-  assert.equal(walkthrough.rejected, 103);
-  assert.deepEqual(walkthrough.counterexample.args, [5000, false]);
-  assert.ok(
-    existsSync(join(cwd, "first project", walkthrough.skill, "SKILL.md")),
-  );
-  rmSync(join(cwd, "first project", "pricing.mjs"));
-  rmSync(join(cwd, "first project", "work"), { recursive: true });
-  assert.equal(
-    invoke(process.execPath, ["first project/check.mjs"], env),
-    "Shipping boundary verified.",
-  );
-  assert.equal(run(["demo", "first project"], 2).status, "ERROR");
-  const prepared = run([
-    "demo",
-    "shop kit",
-    "--example",
-    "shop",
-    "--prepare-only",
-  ]);
-  assert.equal(prepared.status, "PREPARED");
-  renameSync(join(cwd, "shop kit", "source"), join(cwd, "shop"));
+  cpSync(join(repo, "examples", "shop"), join(cwd, "shop"), {
+    recursive: true,
+  });
   assert.equal(run(["project", "shop"]).steps.at(-1).wave, 2);
   const group = ["batch", "shop/manifest.json", "batch-ports"];
   assert.equal(run([...group, "--dry-run"]).status, "PREVIEW");

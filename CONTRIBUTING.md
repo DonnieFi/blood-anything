@@ -9,7 +9,6 @@ Use Node 24 or newer. The [installation guide](docs/install.md) covers Blood 0.0
 ```sh
 npm ci --ignore-scripts
 node bin/blood-anything.mjs doctor --build --language rust
-node bin/blood-anything.mjs demo .ports/first --example inventory
 ```
 
 Use a fresh name for each run. For a static change, `plan`, `projects`, `summary` and `demo --prepare-only` work without the compiler. For a single driver or CLI change, run the corresponding test file first.
@@ -43,7 +42,6 @@ Run broader checks for cross-cutting changes. The full native suite needs the ru
 ```sh
 node scripts/check_distributions.mjs
 npm test
-node bin/blood-anything.mjs selftest --all
 node scripts/smoke_node.mjs
 python3 scripts/check_skill.py
 ```

@@ -1,24 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { perturb } from "../../cli/canary.mjs";
-import { results } from "../../cli/contract.mjs";
 import { minimize } from "../../cli/shrink.mjs";
-
-test("negative controls preserve each declared output contract", () => {
-  for (const [type, values] of [
-    ["Option<bool>", [false, true, null]],
-    ["Option<str>", [null, "", "🦊"]],
-    ["Option<i64>", [0, -1, 2147483647, null]],
-    ["Result<i64, str>", [{ ok: 0 }, { err: "bad" }]],
-    ["Result<bool, i64>", [{ ok: false }, { err: 2147483647 }]],
-  ]) {
-    for (const value of values) {
-      const changed = perturb(value, type);
-      assert.equal(results([changed], 1, type), type);
-      assert.notDeepEqual(changed, value);
-    }
-  }
-});
 
 test("reduction preserves the direction of the tag mismatch and ignores equal clones", () => {
   const first = { args: [120], expected: { err: 1 }, actual: { ok: 1 } };

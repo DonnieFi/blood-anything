@@ -16,8 +16,6 @@ import { bind } from "../../cli/bind.mjs";
 import { switchRoute } from "../../cli/route.mjs";
 import { obligations } from "../../cli/obligations.mjs";
 import { summary } from "../../cli/agent/summary.mjs";
-import { exercise } from "../../cli/agent/exercises.mjs";
-import { convert } from "../../cli/convert.mjs";
 import {
   recordApp,
   loadApp,
@@ -89,27 +87,6 @@ for (const createThroughLink of [true, false]) {
     unlinkSync(join(use, "source.mts"));
     assert.deepEqual(recording(dir).meta.expected, [true, false]);
     assert.throws(() => load(dir));
-  });
-
-  test(`exercise grading accepts ${direction} workspace paths`, async (t) => {
-    const { create, use } = aliases(t, createThroughLink);
-    const created = join(create, "exercise"),
-      used = join(use, "exercise");
-    await exercise(["start", "unicode", created]);
-    assert.equal(
-      (
-        await convert(
-          [join(created, "label.mts"), "accepts", join(created, "port")],
-          {
-            cases: join(created, "cases.json"),
-            seed: 31,
-            count: 50,
-          },
-        )
-      ).status,
-      "PASS",
-    );
-    assert.equal((await exercise(["grade", "unicode", used])).status, "PASS");
   });
 
   test(`application manifests survive ${direction} workspace paths`, async (t) => {

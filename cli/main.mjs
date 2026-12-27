@@ -10,11 +10,8 @@ import { deliverCommands } from "./deliver.mjs";
 import { libraryCommands } from "./library.mjs";
 import { confidenceCommands } from "./confidence.mjs";
 import { statusCommands } from "./status.mjs";
-import { setupCommands } from "./setup.mjs";
-import { projectsCommands, renderProjects } from "./projects.mjs";
 import { projectCommands } from "./project.mjs";
 import { obligationCommands } from "./obligations.mjs";
-import { nextCommands } from "./next.mjs";
 import { profileCommands } from "./profile.mjs";
 import { batchCommands } from "./batch.mjs";
 import { composeCommands } from "./compose.mjs";
@@ -24,20 +21,15 @@ import { verifierCommands } from "./verifier.mjs";
 import { challengeCommands } from "./challenge.mjs";
 import { shrinkCommands } from "./shrink.mjs";
 import { markdown, reportCommands } from "./report.mjs";
-import { canaryCommands } from "./canary.mjs";
 import { mutationCommands } from "./mutation.mjs";
-import { selftestCommands } from "./selftest.mjs";
 import { routeCommands } from "./route.mjs";
 import { benchCommands } from "./bench.mjs";
 import { captureCommands } from "./capture.mjs";
 import { summaryCommands } from "./agent/summary.mjs";
 import { inspectCommands } from "./agent/inspect.mjs";
 import { mcpCommands } from "./agent/mcp.mjs";
-import { guideCommands } from "./agent/guide.mjs";
-import { exerciseCommands } from "./agent/exercises.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
 import { driftCommands } from "./drift.mjs";
-import { demoCommands, renderDemo } from "./demo.mjs";
 import { contractCommands, renderContract } from "./portable.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
@@ -55,11 +47,8 @@ const commands = {
   ...libraryCommands,
   ...confidenceCommands,
   ...statusCommands,
-  ...setupCommands,
   ...projectCommands,
-  ...projectsCommands,
   ...obligationCommands,
-  ...nextCommands,
   ...profileCommands,
   ...batchCommands,
   ...composeCommands,
@@ -68,20 +57,15 @@ const commands = {
   ...challengeCommands,
   ...shrinkCommands,
   ...reportCommands,
-  ...canaryCommands,
   ...mutationCommands,
-  ...selftestCommands,
   ...routeCommands,
   ...benchCommands,
   ...captureCommands,
   ...summaryCommands,
   ...inspectCommands,
   ...mcpCommands,
-  ...guideCommands,
-  ...exerciseCommands,
   ...toolchainCommands,
   ...driftCommands,
-  ...demoCommands,
   ...contractCommands,
   doctor: [
     "",
@@ -156,8 +140,6 @@ function quote(arg) {
 
 export function render(report) {
   if (report.mode === "contract") return renderContract(report);
-  if (report.mode === "projects") return renderProjects(report);
-  if (report.mode === "demo") return renderDemo(report);
   if (report.mode === "app-inspect") return renderInspection(report);
   if (report.mode === "app-drift")
     return [
@@ -201,64 +183,10 @@ export function render(report) {
       "Run blood-anything toolchain install NEW_DIR to install.",
     ].join("\n");
   }
-  if (report.tasks)
-    return report.tasks
-      .map(({ id, description }) => id + "  " + description)
-      .join("\n");
-  if (report.exercise && report.task)
-    return report.directory + "\n" + report.task.trimEnd();
-  if (report.exercise && report.rebuild)
-    return [
-      report.exercise + "  " + report.status,
-      report.submitted_calls + " calls in the submitted gate",
-      report.rebuild.matched +
-        "/" +
-        report.rebuild.total +
-        " matched in a clean rebuild",
-      report.additional
-        ? report.additional.matched +
-          "/" +
-          report.additional.total +
-          " matched on additional cases"
-        : "additional cases skipped after a failed rebuild",
-      ...(report.first_mismatch || report.first_violation
-        ? [JSON.stringify(report.first_mismatch ?? report.first_violation)]
-        : []),
-    ].join("\n");
   if (report.mode === "compiler-guide")
     return (
       report.text?.trimEnd() ??
       report.topics.map((t) => t.id.padEnd(15) + t.summary).join("\n")
-    );
-  if (report.topic && report.markdown) return report.markdown.trimEnd();
-  if (report.languages && Array.isArray(report.checks)) {
-    const failures = report.checks.filter((item) => !item.passed);
-    return [
-      "selftest: " +
-        report.status +
-        "  " +
-        report.passed +
-        "/" +
-        report.total +
-        " checks  " +
-        report.languages.join(", "),
-      ...failures.map((row) =>
-        [row.language, row.scenario, row.error].filter(Boolean).join("  "),
-      ),
-    ].join("\n");
-  }
-  if (report.mode === "canary")
-    return (
-      "canary: " +
-      report.status +
-      "  " +
-      report.control_matches +
-      " control matches, " +
-      report.rejected +
-      "/" +
-      report.perturbed +
-      " altered answers rejected" +
-      rangeNotice(report.int_range)
     );
   if (report.mode === "bench" && report.sweep) {
     return [

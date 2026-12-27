@@ -4,12 +4,7 @@ The exercise runner checks a submitted Blood port. It starts no agent, sends no 
 
 ## Run a trial
 
-```sh
-blood-anything exercise list
-blood-anything exercise start unicode .ports/trial-1
-# Give the project and TASK.md to the agent. Wait for its completed port.
-blood-anything exercise grade unicode .ports/trial-1 --json
-```
+The built-in `exercise` runner has been removed from the CLI. Evaluate skill revisions by running real porting tasks in disposable projects with `blood-anything plan`, `convert`, `gate`, and `challenge`.
 
 Use a fresh consumer directory per trial. `start` installs the packaged skill under `.agents/skills` and writes the task and fixtures. Keep the agent in that directory. Ensure the CLI is on its PATH. Ask it to follow `TASK.md` without hints, and keep the prompt and tool versions identical between trials. Avoid competing global skills. Changing the skill in a disposable trial copy lets you compare revisions on the same CLI.
 
@@ -33,8 +28,8 @@ The cases are public and may overlap generated probes. They are regression check
 The canonical package lives at [skills/blood-anything](../skills/blood-anything). The skill ships in this repository and the CLI package. A local installation and a directory listing are different events.
 
 1. Run `python3 scripts/check_skill.py` from a checkout. It asks the pinned skills CLI to copy the skill into a disposable project with an isolated agent profile and [telemetry disabled](https://www.skills.sh/docs/cli). It checks each bundled resource against the repository and rejects broken reference paths.
-2. Run `node scripts/smoke_node.mjs` to check the packed CLI. Compare `blood-anything guide` and its topics with the installed skill. Exercise the use cases above, including a known wrong submission.
-3. Keep using `blood-anything setup` or the [checkout instructions](install.md#add-a-skill-to-one-project). Neither requires an npm release, a second repository or a global skill.
+2. Run `node scripts/smoke_node.mjs` to check the packed CLI.
+3. Use the [checkout instructions](install.md#add-a-skill-to-one-project) to copy the skill into a project.
 
 ### Published listing
 

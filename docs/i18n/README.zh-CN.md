@@ -29,7 +29,7 @@ blood-anything plan .
 
 `plan` 只读取源码，不执行代码，也不修改文件。规划阶段不需要编译器、模型或账号。关注 `automatic`（可以生成草稿）、`needs_types`（需要签名或示例）和 `manual`（手动编写移植代码）。
 
-[在项目中安装](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [配置智能体](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
+[在项目中安装](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [配置智能体](../agents.md) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## 从 JavaScript 到 Blood
 
@@ -52,7 +52,7 @@ pub fn port(a0: i64, a1: bool) -> i64 {
 准备好 [Blood 0.0.19 和 Clang 16+](../install.md#install-a-compiler-for-the-node-cli) 后，在一个新目录中运行已安装的示例。
 
 ```sh
-blood-anything demo shipping
+blood-anything convert examples/pricing.mjs shipping .ports/fees --cases examples/cases.json
 node shipping/check.mjs
 ```
 

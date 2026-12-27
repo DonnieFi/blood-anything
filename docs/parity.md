@@ -21,7 +21,7 @@ The [regression map](verifier.md#regression-map-for-the-16-lessons) connects all
 ### Install and start
 
 - [x] Run the packed CLI through `npx` in an empty project.
-- [x] [Prepare and run](install.md#run-without-a-checkout) all six shipping examples without a source checkout.
+- [x] Run all six shipping examples via `convert` without a source checkout.
 - [x] Verify Rust inventory and mixed-language shop examples from an installed package.
 - [x] Run the same commands from a Homebrew formula in this repository.
 - [x] Pin the same three compiler archives in the CLI and Homebrew.

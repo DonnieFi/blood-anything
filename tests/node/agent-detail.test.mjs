@@ -7,7 +7,6 @@ import { freeze } from "../../cli/properties.mjs";
 import { project, fixture } from "./fixture.mjs";
 import { summary } from "../../cli/agent/summary.mjs";
 import { render } from "../../cli/main.mjs";
-import { next } from "../../cli/next.mjs";
 import { obligations } from "../../cli/obligations.mjs";
 import { inspect } from "../../cli/agent/inspect.mjs";
 
@@ -92,7 +91,6 @@ test("agent views surface restricted approvals, omit raw bounds and retire stale
     assert.match(render(value), /\[restricted integer inputs\]/);
   }
   const flags = { workspaces: dir };
-  assert.match(render(await next([base], flags)), /--view restricted/);
   assert.match(
     render(await obligations([base], flags)),
     /\[restricted integer inputs\]/,

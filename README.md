@@ -31,7 +31,7 @@ blood-anything plan .
 
 If the npm release is behind GitHub, [install the verified release archive](docs/install.md#install-from-a-github-release).
 
-[Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [npx](docs/install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
+[Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## From JavaScript to Blood
 
@@ -51,24 +51,13 @@ pub fn port(a0: i64, a1: bool) -> i64 {
 }
 ```
 
-With [Blood 0.0.19 and Clang 16+](docs/install.md#install-a-compiler-for-the-node-cli), run the installed demo in a fresh directory.
+With [Blood 0.0.19 and Clang 16+](docs/install.md#install-a-compiler-for-the-node-cli), convert the example in a fresh workspace.
 
 ```sh
-blood-anything demo shipping
-node shipping/check.mjs
+blood-anything convert examples/pricing.mjs shipping .ports/fees --cases examples/cases.json --tests examples/port_tests.blood --props examples/properties.json --seed 42
 ```
-
-The demo first tries a [broken port](examples/wrong.blood) with `>` instead of `>=`. Its three initial examples pass. At `[5000, false]`, the original returns `0` but the broken port returns `795`. A nonmember ordering exactly \$50 would incorrectly pay \$7.95 for shipping.
-
-The generated port matched **all 103 calls** and passed **one native test and two sampled properties**. Read `shipping/work/port.blood` and its gate results. The exported client prints `Shipping boundary verified.`
 
 **Run only trusted code.** Profiling, recording and verification execute code without a sandbox. Keep workspaces private. A passing check covers its sampled inputs. It does not prove correctness or switch callers.
-
-To start a second port, reuse the demo source and cases in a new workspace.
-
-```sh
-blood-anything convert shipping/pricing.mjs shipping .ports/fees --cases shipping/cases.json
-```
 
 Replace the source file, function name and cases with your own. Check the [supported boundaries](docs/conversion.md) first. [Bring your own function](docs/first-port.md#bring-your-own-function) or use a manual bridge when the CLI cannot generate a draft.
 

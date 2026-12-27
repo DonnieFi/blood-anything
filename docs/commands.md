@@ -12,25 +12,18 @@ See [installation](install.md), [translation](conversion.md), [project migration
 
 | Invocation | Purpose | Options |
 | --- | --- | --- |
-| `demo NEW_DIR` | Run an installed example and verify the result with native consumers | `--example VALUE`, `--language VALUE`, `--with-skill`, `--prepare-only` |
 | `doctor` | Check Blood, Clang and optional source runtimes | `--language VALUE`, `--build` |
 | `toolchain [ACTION] [TOPIC_OR_DEST]` | Compiler info, guide [TOPIC], fetch NEW_FILE or install NEW_DIR | `--archive VALUE` |
-| `setup [PROJECT]` | Copy the packaged skill into an existing local project | `--dry-run`, `--agent VALUE` |
-| `guide [TOPIC]` | Read the bundled skill offline (workflow, semantics, projects, verification, delivery, apps) | — |
-| `exercise ACTION [TASK] [DIR]` | List, start or grade a trusted local skill exercise | — |
-| `selftest` | Run a correct port and planted failures in a disposable workspace | `--all` |
 | `verifier` | Identify the installed verifier, parsers and source drivers | — |
 
 ## Choose a boundary
 
 | Invocation | Purpose | Options |
 | --- | --- | --- |
-| `projects [FOLDER]` | Compare candidate counts across immediate subdirectories without executing them | `--limit VALUE`, `--offset VALUE`, `--max-files VALUE` |
 | `analyze [ROOT]` | List top-level functions without loading source modules | — |
 | `plan [ROOT]` | Classify automatic and manual ports without executing them | `--function VALUE`, `--types VALUE` |
 | `project [ROOT]` | Group local dependencies and cycles before migrating a project | — |
 | `obligations [ROOT]` | Inventory function coverage and exports still needing review | `--workspaces VALUE` |
-| `next [ROOT]` | Suggest a dependency-aware next step without executing it | `--workspaces VALUE` |
 | `summary [ROOT]` | Page through compact migration status without running project code | `--workspaces VALUE`, `--view VALUE`, `--offset VALUE`, `--limit VALUE` |
 | `inspect ROOT ID` | Describe one candidate using its summary ID | `--workspaces VALUE` |
 | `worth-it ROOT SCRIPT` | Profile a trusted Python or ESM workload and estimate the benefit ceiling | `--limit VALUE`, `--min-calls VALUE` |
@@ -41,7 +34,6 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | Invocation | Purpose | Options |
 | --- | --- | --- |
 | `convert SOURCE FUNCTION NEW_DIR` | Translate, record and verify a trusted function | `--types VALUE`, `--cases VALUE`, `--int-range LOW HIGH`, `--port VALUE`, `--from-tests VALUE`, `--tests VALUE`, `--props VALUE`, `--seed VALUE`, `--count VALUE` |
-| `go SOURCE FUNCTION NEW_DIR` | Translate, record and verify a trusted function | `--types VALUE`, `--cases VALUE`, `--int-range LOW HIGH`, `--port VALUE`, `--from-tests VALUE`, `--tests VALUE`, `--props VALUE`, `--seed VALUE`, `--count VALUE` |
 | `bridge SOURCE FUNCTION NEW_DIR` | Create a reviewable workspace without loading the original | `--types VALUE`, `--cases VALUE`, `--int-range LOW HIGH`, `--draft`, `--port VALUE` |
 | `record DIR [FUNCTION] [CASES] [NEW_DIR]` | Capture and pin trusted source behavior | `--from-tests VALUE`, `--draft` |
 | `props DIR RULES` | Validate and freeze scalar properties against the original | — |
@@ -61,7 +53,6 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | `challenge DIR CASES` | Check additional inputs against an approved runner and retain failures | — |
 | `fuzz DIR` | Try distinct inputs beyond a passing gate and retain counterexamples | `--seed VALUE`, `--count VALUE` |
 | `shrink DIR` | Reduce a reproducible mismatch without editing the gate or inputs | `--budget VALUE` |
-| `canary DIR` | Verify real answers and reject in-memory controls with every answer changed | — |
 | `mutate DIR` | Test isolated operator edits against approved calls | `--limit VALUE`, `--strict` |
 | `drift DIR` | Replay a trusted original against its historical answers without rebaselining | `--source VALUE` |
 | `report DIR` | Summarize current function evidence without including call data | `--junit VALUE`, `--markdown VALUE` |
