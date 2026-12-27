@@ -1,15 +1,27 @@
 // Standard-library-only Node client for a Blood Anything export.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const runner = fileURLToPath(new URL("./runner", import.meta.url));
 const contract = JSON.parse(readFileSync(new URL("./contract.json", import.meta.url), "utf8"));
 const fullRange = [-2147483648, 2147483647];
+let verifiedFingerprint = null;
 // Scalar bundles remain self-contained. Outcome bundles ship the same decoder as the gate.
 const outputs = contract.schema === 2 ? await import("./outcomes.mjs") : null;
 if (outputs && !outputs.outcome(contract.result)) throw new TypeError("unknown output contract");
+
+function verifyRunner() {
+  const info = statSync(runner);
+  const fingerprint = `${info.dev}:${info.ino}:${info.size}:${info.mtimeMs}:${info.ctimeMs}`;
+  if (fingerprint === verifiedFingerprint) return;
+  if (createHash("sha256").update(readFileSync(runner)).digest("hex") !== contract.binary_sha256) {
+    verifiedFingerprint = null;
+    throw new Error("native runner changed");
+  }
+  verifiedFingerprint = fingerprint;
+}
 
 function validate(value, kind, range, input) {
   if (kind === "bool" && typeof value === "boolean") return;
@@ -40,9 +52,7 @@ export function batch(rows) {
     });
     return fields;
   });
-  if (createHash("sha256").update(readFileSync(runner)).digest("hex") !== contract.binary_sha256) {
-    throw new Error("native runner changed");
-  }
+  verifyRunner();
   const child = spawnSync(runner, [], {
     input: JSON.stringify(data),
     timeout: 15000,
